@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body {
+  margin: 0;
+  background: black;
+  color: white;
+  font-family: Arial;
+  text-align: center;
+}
+
+/* IMAGE */
+img {
+  width: 100%;
+  height: 70vh;
+  object-fit: contain;
+  opacity: 0;
+  transition: 1s;
+}
+
+/* TEXT BUTTON */
+#textBtn {
+  margin-top: 20px;
+  font-size: 20px;
+  padding: 14px 18px;
+  background: #ff4d6d;
+  border-radius: 25px;
+  display: inline-block;
+  cursor: pointer;
+  opacity: 0;
+}
+
+/* HINT */
+#hint {
+  font-size: 14px;
+  opacity: 0.5;
+  margin-top: 8px;
+  animation: blink 1.5s infinite;
+  display: none;
+}
+
+@keyframes blink {
+  0%,100% {opacity:0.3;}
+  50% {opacity:1;}
+}
+
+/* FORM */
+#formBox {
+  display: none;
+  position: fixed;
+  bottom: 20px;
+  width: 100%;
+}
+
+textarea {
+  width: 80%;
+  height: 100px;
+  border-radius: 10px;
+  padding: 10px;
+}
+
+/* FINAL */
+#final {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: black;
+  display: none;
+  justify-content: center;
+  align-items: center;
+  font-size: 26px;
+}
+</style>
+</head>
+
+<body>
+
+<audio id="music" loop>
+  <source src="music.m4a">
+</audio>
+
+<img id="img" src="tea.png">
+
+<div id="textBtn"></div>
+<div id="hint">tap</div>
+
+<div id="formBox">
+  <textarea placeholder="Write what you feel..."></textarea><br><br>
+  <div id="submitBtn" onclick="submit()">Submit</div>
+</div>
+
+<div id="final">
+  This was just for you 
+</div>
+
+<script>
+let step = 0;
+let started = false;
+
+/* FLOW */
+const flow = [
+  {img:"tea.png", text:"Do you remember?"},
+  {img:"tea.png", text:"But I remember it felt something to me"},
+  {img:"tea.png", text:"It wasnt just tea"},
+  {img:"tea.png", text:"It felt like care"},
+
+  {img:"office.png", text:"Hi! Had breakfast?"},
+
+  {img:"walking.png", text:"It meant a lot to me"},
+
+  {
+    img:"thinking.png",
+    text:"If it feels the same for you, that would make me really happy… if not, we can just stay the way we are now"
+  },
+
+  {
+    img:"writing.png",
+    text:"Behind this, there’s time, thoughts, and over 300 lines of code… made this all just for you "
+  },
+
+  {img:"writing.png", text:"If it feels the same for you... just tell me "},
+  {img:"writing.png", text:"Please keep this between us "}
+];
+
+/* TYPEWRITER */
+function typeText(text) {
+  let btn = document.getElementById("textBtn");
+  btn.innerHTML = "";
+  btn.style.opacity = 1;
+
+  let i = 0;
+
+  function typing() {
+    if (i < text.length) {
+      btn.innerHTML += text.charAt(i);
+      i++;
+      setTimeout(typing, 35);
+    } else {
+      document.getElementById("hint").style.display = "block";
+    }
+  }
+
+  typing();
+}
+
+/* NEXT */
+function next() {
+  vibrate();
+  playMusic();
+
+  step++;
+
+  if (step >= flow.length) {
+    showForm();
+    return;
+  }
+
+  show();
+}
+
+/* SHOW */
+function show() {
+  let img = document.getElementById("img");
+  let hint = document.getElementById("hint");
+
+  hint.style.display = "none";
+  img.style.opacity = 0;
+
+  setTimeout(() => {
+    img.src = flow[step].img;
+    img.style.opacity = 1;
+    typeText(flow[step].text);
+  }, 400);
+}
+
+/* CLICK TEXT */
+document.getElementById("textBtn").onclick = next;
+
+/* MUSIC */
+function playMusic(){
+  if(started) return;
+  started = true;
+
+  let m = document.getElementById("music");
+  m.volume = 0;
+  m.play().catch(()=>{});
+
+  let v = 0;
+  let fade = setInterval(()=>{
+    if(v < 0.3){
+      v += 0.02;
+      m.volume = v;
+    } else clearInterval(fade);
+  },200);
+}
+
+/* VIBRATE */
+function vibrate(){
+  if(navigator.vibrate) navigator.vibrate(40);
+}
+
+/* FORM */
+function showForm(){
+  document.getElementById("textBtn").style.display="none";
+  document.getElementById("hint").style.display="none";
+  document.getElementById("formBox").style.display="block";
+}
+
+/* SUBMIT */
+function submit(){
+  let msg = document.querySelector("textarea").value;
+
+  fetch("https://formspree.io/f/xbdpvgej",{
+    method:"POST",
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({message:msg})
+  });
+
+  fade();
+}
+
+/* FINAL FADE */
+function fade(){
+  document.getElementById("formBox").style.display="none";
+  document.getElementById("final").style.display="flex";
+}
+
+/* START */
+show();
+</script>
+
+</body>
+</html>
